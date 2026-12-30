@@ -1,0 +1,100 @@
+# StarCrossing safe starting point. Copy with "starcrossing init".
+version = 1
+
+[routes]
+plan = "demo"
+research = "reader"
+develop = "builder"
+audit = "reviewer"
+light = "demo"
+batch = "builder"
+complex = "reviewer"
+reason = "reader"
+
+[route_profiles.preview.routes]
+research = "demo"
+develop = "demo"
+
+# Manual alternative only. Check confirmation, permissions and pool ownership first.
+[route_profiles.conserve.routes]
+light = "reviewer"
+
+[route_profiles.review.routes]
+plan = "reviewer"
+
+# This target has no executable. It can only produce a local dry-run plan.
+[models.demo]
+id = "offline-example"
+provider = "local"
+adapter = "preview"
+paid = false
+readonly = true
+write = false
+verification = "UNVERIFIED"
+
+# Replace the placeholders only after checking your own CLI and billing terms.
+# paid=false declares that a separate per-request fee is not expected.
+[models.reader]
+id = "replace-reader"
+provider = "openai"
+adapter = "codex"
+executable = "codex"
+profile = "example"
+paid = false
+readonly = true
+write = false
+verification = "UNVERIFIED"
+
+[models.reviewer]
+id = "replace-reviewer"
+provider = "antigravity"
+adapter = "antigravity"
+executable = "agy"
+paid = false
+readonly = true
+write = false
+isolation = "bwrap-readonly-v1"
+verification = "UNVERIFIED"
+
+[models.builder]
+id = "replace-builder"
+provider = "deepseek"
+adapter = "codex"
+executable = "codex"
+profile = "example-paid"
+api_key_env = "DEEPSEEK_API_KEY"
+paid = true
+readonly = true
+write = false
+isolation = "codex-bwrap-readonly-v1"
+verification = "UNVERIFIED"
+
+[quota_policy]
+strategy = "manual"
+auto_fallback = false
+
+[quota_policy.groups.review]
+usage_provider = "antigravity"
+models = ["reviewer"]
+buckets = ["example-5h", "example-weekly"]
+
+[quota_policy.groups.execution]
+usage_provider = "deepseek"
+models = ["builder"]
+buckets = []
+
+# Optional status settings. Nothing below is enabled. See docs/resources.md.
+# Use absolute trusted paths. Never put keys or account names in contexts.
+# [observers.codex]
+# executable = "/opt/tools/codex"
+# reserve_weekly = 0.25
+# [observers.antigravity]
+# executable = "/opt/tools/agy"
+# [resources]
+# ttl_seconds = 300
+# auto_refresh = []
+# contexts = {codex="slot1", antigravity="slot1", deepseek="slot1"}
+# Listing a source in auto_refresh explicitly authorizes future status reads.
+# Unnamed --refresh uses persistent grants only. With --allow-network,
+# explicitly select one source or all. Expired replies wait one TTL.
+# Change its slot or clear the cache when changing login or key.

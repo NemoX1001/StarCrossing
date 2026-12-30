@@ -1,0 +1,55 @@
+name: Offline checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  unittest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      max-parallel: 1
+      matrix:
+        python: ['3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Test without credentials or package downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          home="$(mktemp -d)"
+          python_bin="$(command -v python3)"
+          offline_python() {
+            env -i HOME="$home" PATH="$(dirname "$python_bin"):/usr/bin:/bin" LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 "$python_bin" "$@"
+          }
+          offline_python -m unittest discover -s tests -v
+          offline_python -O -m unittest discover -s tests -v
+          # Exact stdout fields, no state and expected exits 0 and 2 are checked.
+          offline_python tests/test_examples.py
+
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: unittest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check for preinstalled distribution build tools
+        id: tools
+        shell: bash
+        run: |
+          if /usr/bin/python3 -I -c 'import setuptools, wheel, venv, ensurepip; raise SystemExit(int(setuptools.__version__.split(".")[0]) < 68)'; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Offline wheel check not run. Local build prerequisites missing."
+          fi
+      - name: Build, install and remove without package downloads
+        if: steps.tools.outputs.ready == 'true'
+        shell: bash
+        run: |
+          env -i HOME="$(mktemp -d)" PATH=/usr/bin:/bin LANG=C.UTF-8 /usr/bin/python3 -B tests/check_wheel.py

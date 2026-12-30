@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "starcrossing"
+version = "0.1.0"
+description = "Check AI coding quotas, route tasks, and review reported token usage by project in your terminal."
+readme = "README.md"
+authors = [{name = "Xin1001"}]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+starcrossing = "starcrossing.dispatch:entrypoint"
+
+[tool.setuptools.packages.find]
+include = ["starcrossing*"]
+
+[tool.setuptools.package-data]
+starcrossing = ["default.toml", "assets/*.css", "assets/*.svg", "assets/*.js", "assets/*.json"]
